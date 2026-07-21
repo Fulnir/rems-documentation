@@ -1,0 +1,228 @@
+---
+title: Raspberry Build
+description: A guide to build the rems app for a Raspberry Pi.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+### Cross-Compiling for Raspberry Pi 4/5 or AWS Graviton (ARM64)
+
+## Raspberry vorbereiten
+https://www.freecodecamp.org/news/embedded-rust-programming-on-raspberry-pi-zero-w/
+
+### Raspberry Pi Imager
+
+<Steps>
+1. Raspberry Pi Imager starten.
+2. Das Model auswählen:
+3. OS wählen Raspberry PI OS (other) -> Raspberry PI OS Lite
+4. Choose the SD card drive
+5. Choose a hostname ("rems")
+6. select local settings
+7. choose user name and password
+8. Set WiFi connection data
+9. Set SSH 
+</Steps>
+
+
+This guide explains how to cross-compile a Rust project on your Mac or Windows PC so that the resulting binary runs on a Raspberry Pi 4/5 or an AWS Graviton processor, which uses ARM64 architecture. Cross-compiling involves building code on one platform for another.
+
+## Configuration for Cross-Compiling
+<Steps>
+1. **Setup Cargo Configuration**:  
+   Navigate to the root directory of your project and create a `.cargo` folder if it does not exist.
+   
+2. **Create Configuration File**:  
+   Inside the `.cargo` folder, create or edit `config.toml`.
+
+3. **Add Target Specification**:  
+   Add the following content to specify the ARM64 target and its linker:
+   ```toml
+   [target.aarch64-unknown-linux-gnu]
+   linker = "aarch64-linux-gnu-gcc"
+   ```
+   This configuration tells Cargo to use `aarch64-linux-gnu-gcc` for linking the ARM64 binaries.
+</Steps>
+
+### System Requirements
+
+To successfully cross-compile, you need:
+- **Rust Target Architecture**: Add the target architecture using Rustup.
+  ```bash
+  rustup target add aarch64-unknown-linux-gnu
+  ```
+- **C Linker Installation**: Install the appropriate GNU Cross-Linker for your host system.
+
+#### Installing C-Linker on Ubuntu/Debian:
+```bash
+sudo apt update
+brew update
+brew upgrade
+# sudo apt install gcc-aarch64-linux-gnu
+brew tap osx-cross/arm
+brew tap messense/macos-cross-toolchains
+brew trust messense/macos-cross-toolchain
+brew install aarch64-unknown-linux-gnu
+```
+
+### Project Compilation
+
+With the configuration set up, compile your project for ARM64 by specifying the target:
+```bash
+cargo build --target aarch64-unknown-linux-gnu
+cargo build --release --target aarch64-unknown-linux-gnu
+RUSTFLAGS=-Awarnings cargo build --release --target aarch64-unknown-linux-gnu
+LEPTOS_BIN_TARGET_TRIPLE=aarch64-unknown-linux-gnu LEPTOS_BIN_CARGO_COMMAND=cross cargo leptos build --release
+```
+Cargo automatically utilizes the specified linker in `config.toml`, directing the build output to `target/aarch64-unknown-linux-gnu/debug/`.
+
+### Handling Missing C Libraries
+
+If building fails due to missing libraries like OpenSSL (commonly required by crates such as `openssl-sys`), adjust your project's dependencies and configuration:
+```bash
+# Update your Cargo.toml to disable default features that require OpenSSL.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+```
+For projects requiring C libraries unavailable on your host machine:
+
+1. **Create a `Cross.toml` File**:  
+   Define pre-build steps to install necessary ARM64-compatible libraries.
+   ```toml
+   [target.aarch64-unknown-linux-gnu]
+   pre-build = [
+       "dpkg --add-architecture arm64",
+       "apt-get update && apt-get install --assume-yes libssl-dev:arm64 pkg-config"
+   ]
+   ```
+
+### Transferring and Running the Build on Raspberry Pi
+
+Use `scp` to transfer your compiled binary to the Raspberry Pi:
+```bash
+ssh edwin@rems.local 'mkdir -p rems'
+scp /Users/ed/Documents/dev/rust/rems/target/aarch64-unknown-linux-gnu/release/rems edwin@rems.local:~/rems
+scp /Users/ed/Documents/dev/rust/rems/target/aarch64-unknown-linux-gnu/release/rems edwin@rems-dev.local:~/rems
+```
+
+Start your application by navigating to its directory and executing it:
+```bash
+cd rems
+./hems
+```
+## Token setzen
+
+nano ~/.bashrc
+export ha_token="your-ha-longlife-token"
+source ~/.bashrc
+echo $ha_token
+
+### Automating Application Startup with `systemd`
+
+To ensure the Rust application starts automatically after a reboot or crash, use `systemd`, the default system management tool for Linux:
+
+1. **Create a Service File**:  
+   Open your terminal on Raspberry Pi (e.g., via SSH) and create a service file:
+   ```bash
+   sudo nano /etc/systemd/system/rems.service
+   ```
+
+2. **Service Configuration**:  
+   Insert the following configuration, adjusting paths and user names as necessary:
+   ```ini
+[Unit]
+Description=Rust Hems
+After=network.target
+
+[Service]
+User=edwin
+Group=edwin
+ExecStart=/home/edwin/rems
+WorkingDirectory=/home/edwin/
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+Environment=RUST_BACKTRACE=1
+Environment="ha_token=/<your-longlife-token/>"
+
+[Install]
+WantedBy=multi-user.target
+
+   ```
+
+3. **Set Permissions**:  
+   Ensure the binary is executable:
+   ```bash
+   cd rems
+   sudo chmod +x rems
+   ```
+
+4. **Activate and Start Service**:
+   Reload systemd, enable service startup at boot, and start it immediately.
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable rems.service
+   sudo systemctl start rems.service
+   sudo systemctl stop rems.service
+   ```
+
+### Useful Systemd Commands
+
+- Check the status of your service:
+  ```bash
+  sudo systemctl status rems.service
+  ```
+  
+- View real-time logs for troubleshooting and monitoring output:
+  ```bash
+  sudo journalctl -u rems.service -f
+  sudo journalctl -u rems.service -f --no-pager
+  sudo journalctl -p err..emerg -g "panic" --priority=3
+  sudo journalctl -u rems.service -p err
+  sudo journalctl -u rems.service -g "panic"
+  # Live
+  sudo journalctl -u rems.service -g "panic" -f
+  # View Panics From the Current Boot Only
+  sudo journalctl -u rems.service -g "panic" -b
+
+  sudo journalctl -u rems.service -f -o cat
+  ```
+  
+- Stop or restart the service manually when needed:
+  ```bash
+  sudo systemctl stop rems.service
+  sudo systemctl restart rems.service
+  ```
+
+## Raspberry Release
+Um eine Leptos-Anwendung im Release-Modus für den Raspberry Pi zu bauen, müssen Sie den Server-Teil für die ARM-Architektur cross-compilieren (z. B. 64-Bit aarch64 für moderne Pis oder 32-Bit armv7 für ältere Modelle), während der Frontend-Teil normal zu WebAssembly (wasm32-unknown-unknown) gebaut wird.
+
+### Release-Build ausführen
+Führen Sie den Build-Befehl aus und weisen Sie cargo-leptos an, cross für das Server-Target zu verwenden:
+```bash
+LEPTOS_BIN_CARGO_COMMAND=cross cargo leptos build --release
+```
+
+###Dateien auf den Raspberry Pi übertragen
+Nach dem erfolgreichen Build müssen Sie das kompilierte 
+- Server-Binary sowie die generierten Client-Assets (HTML/WASM/JS/CSS) auf den Raspberry Pi kopieren. Die relevanten Dateien befinden sich standardmäßig hier:Server-Binary: target/server/aarch64-unknown-linux-gnu/release/[projektname]
+- Web-Assets: Der komplette Ordner target/site/Nutzen Sie scp, um den Build auf Ihren Pi zu laden:
+```bash
+# Ordnerstruktur vorbereiten und Dateien kopieren
+ssh pi@raspberrypi.local "mkdir -p ~/leptos-app"
+scp target/server/aarch64-unknown-linux-gnu/release/[projektname] pi@raspberrypi.local:~/leptos-app/
+scp -r target/site pi@raspberrypi.local:~/leptos-app/
+```
+###Auf dem Raspberry Pi starten
+Loggen Sie sich per SSH auf Ihrem Pi ein und starten Sie die App im entsprechenden Verzeichnis:
+```bash
+cd ~/leptos-app
+./[projektname]
+```
+
+Start the `deploy.sh`script.
+
+```bash
+# From the rems root folder
+./deploy.sh
+```
