@@ -17,6 +17,7 @@ export default defineConfig({
         en: 'Rems Documentation',
         de: 'Rems Dokumentation',
       },
+      favicon: 'favicon.svg',
       logo: {
               src: './src/assets/logo.svg',
             },
