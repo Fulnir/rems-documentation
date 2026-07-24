@@ -1,6 +1,6 @@
 ---
 title: Raspberry Build
-description: A guide to build the rems app for a Raspberry Pi.
+description: A guide to build the yems app for a Raspberry Pi.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -17,7 +17,7 @@ https://www.freecodecamp.org/news/embedded-rust-programming-on-raspberry-pi-zero
 2. Das Model auswählen:
 3. OS wählen Raspberry PI OS (other) -> Raspberry PI OS Lite
 4. Choose the SD card drive
-5. Choose a hostname ("rems")
+5. Choose a hostname ("yems")
 6. select local settings
 7. choose user name and password
 8. Set WiFi connection data
@@ -99,14 +99,14 @@ For projects requiring C libraries unavailable on your host machine:
 
 Use `scp` to transfer your compiled binary to the Raspberry Pi:
 ```bash
-ssh edwin@rems.local 'mkdir -p rems'
-scp /Users/ed/Documents/dev/rust/rems/target/aarch64-unknown-linux-gnu/release/rems edwin@rems.local:~/rems
-scp /Users/ed/Documents/dev/rust/rems/target/aarch64-unknown-linux-gnu/release/rems edwin@rems-dev.local:~/rems
+ssh edwin@yems.local 'mkdir -p yems'
+scp /Users/ed/Documents/dev/rust/yems/target/aarch64-unknown-linux-gnu/release/yems edwin@yems.local:~/yems
+scp /Users/ed/Documents/dev/rust/yems/target/aarch64-unknown-linux-gnu/release/yems edwin@yems-dev.local:~/yems
 ```
 
 Start your application by navigating to its directory and executing it:
 ```bash
-cd rems
+cd yems
 ./hems
 ```
 ## Token setzen
@@ -123,7 +123,7 @@ To ensure the Rust application starts automatically after a reboot or crash, use
 1. **Create a Service File**:  
    Open your terminal on Raspberry Pi (e.g., via SSH) and create a service file:
    ```bash
-   sudo nano /etc/systemd/system/rems.service
+   sudo nano /etc/systemd/system/yems.service
    ```
 
 2. **Service Configuration**:  
@@ -136,7 +136,7 @@ After=network.target
 [Service]
 User=edwin
 Group=edwin
-ExecStart=/home/edwin/rems
+ExecStart=/home/edwin/yems
 WorkingDirectory=/home/edwin/
 Restart=always
 RestartSec=5
@@ -153,45 +153,45 @@ WantedBy=multi-user.target
 3. **Set Permissions**:  
    Ensure the binary is executable:
    ```bash
-   cd rems
-   sudo chmod +x rems
+   cd yems
+   sudo chmod +x yems
    ```
 
 4. **Activate and Start Service**:
    Reload systemd, enable service startup at boot, and start it immediately.
    ```bash
    sudo systemctl daemon-reload
-   sudo systemctl enable rems.service
-   sudo systemctl start rems.service
-   sudo systemctl stop rems.service
+   sudo systemctl enable yems.service
+   sudo systemctl start yems.service
+   sudo systemctl stop yems.service
    ```
 
 ### Useful Systemd Commands
 
 - Check the status of your service:
   ```bash
-  sudo systemctl status rems.service
+  sudo systemctl status yems.service
   ```
   
 - View real-time logs for troubleshooting and monitoring output:
   ```bash
-  sudo journalctl -u rems.service -f
-  sudo journalctl -u rems.service -f --no-pager
+  sudo journalctl -u yems.service -f
+  sudo journalctl -u yems.service -f --no-pager
   sudo journalctl -p err..emerg -g "panic" --priority=3
-  sudo journalctl -u rems.service -p err
-  sudo journalctl -u rems.service -g "panic"
+  sudo journalctl -u yems.service -p err
+  sudo journalctl -u yems.service -g "panic"
   # Live
-  sudo journalctl -u rems.service -g "panic" -f
+  sudo journalctl -u yems.service -g "panic" -f
   # View Panics From the Current Boot Only
-  sudo journalctl -u rems.service -g "panic" -b
+  sudo journalctl -u yems.service -g "panic" -b
 
-  sudo journalctl -u rems.service -f -o cat
+  sudo journalctl -u yems.service -f -o cat
   ```
   
 - Stop or restart the service manually when needed:
   ```bash
-  sudo systemctl stop rems.service
-  sudo systemctl restart rems.service
+  sudo systemctl stop yems.service
+  sudo systemctl restart yems.service
   ```
 
 ## Raspberry Release
@@ -223,6 +223,6 @@ cd ~/leptos-app
 Start the `deploy.sh`script.
 
 ```bash
-# From the rems root folder
+# From the yems root folder
 ./deploy.sh
 ```

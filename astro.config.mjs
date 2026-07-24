@@ -14,8 +14,8 @@ export default defineConfig({
               }),
       ],
       title: {
-        en: 'Rems Documentation',
-        de: 'Rems Dokumentation',
+        en: 'Yems Documentation',
+        de: 'Yems Dokumentation',
       },
       favicon: 'favicon.svg',
       logo: {
@@ -39,7 +39,7 @@ export default defineConfig({
                 label: 'Deutsch',
               },
             },
-			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/fulnir/rems' }],
+			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/fulnir/yems' }],
 			sidebar: [
 				{
 					label: 'Guides',

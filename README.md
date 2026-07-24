@@ -1,9 +1,9 @@
 ![Repository License](https://img.shields.io/badge/license-GPL%20v3.0-brightgreen.svg?link=COPYING)
 [![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
 
-# Rems Documentation
+# Yems Documentation
 
-Official documentation repository of rems. The site is built with Astro and the Starlight docs theme.
+Official documentation repository of yems. The site is built with Astro and the Starlight docs theme.
 
 
 ```
